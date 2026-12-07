@@ -10,6 +10,8 @@ set(WMELON_JSI_BUMP 5)
 # JSI comes from React Native itself (prefab module of react-android), so the JSI types, vtables
 # and exceptions are the ones of the host runtime, and the C++ standard library is shared with it.
 find_package(ReactAndroid REQUIRED CONFIG)
+# fbjni and React Native's TurboModule headers, for the JSI bindings installer (JSIModule.cpp)
+find_package(fbjni REQUIRED CONFIG)
 
 # simdjson: build.gradle resolves it via Node; the relative paths are a fallback for layouts where
 # Node is unavailable (WatermelonDB native tester, standard RN project)
@@ -63,5 +65,7 @@ target_link_options(watermelondb-jsi PRIVATE "-Wl,-z,max-page-size=16384")
 
 target_link_libraries(watermelondb-jsi
                       ReactAndroid::jsi
+                      ReactAndroid::reactnative
+                      fbjni::fbjni
                       android
                       log)

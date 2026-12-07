@@ -1,4 +1,5 @@
 apply plugin: 'com.android.library'
+apply plugin: 'com.facebook.react'
 
 def safeExtGet(prop, fallback) {
     rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
@@ -23,6 +24,14 @@ def resolveNodePackageDir(String packageName, File fromDir) {
 }
 
 def watermelonPackageDir = projectDir.parentFile.parentFile
+
+// TurboModule specs (codegenConfig in package.json). React Native looks for a library's
+// package.json next to its Gradle project, but this one sits two levels up, so point at it.
+react {
+    jsRootDir = file("${watermelonPackageDir}/src/specs")
+    libraryName = "WatermelonDBSpec"
+    codegenJavaPackageName = "com.nozbe.watermelondb"
+}
 def cmakeDirArguments = [
     WMELON_SIMDJSON_DIR: resolveNodePackageDir('@nozbe/simdjson', watermelonPackageDir),
 ].findAll { it.value }.collect { "-D${it.key}=${it.value}".toString() }
@@ -66,7 +75,7 @@ android {
     packaging {
         jniLibs {
             // Provided by React Native in the host app
-            excludes += ["**/libc++_shared.so", "**/libjsi.so"]
+            excludes += ["**/libc++_shared.so", "**/libjsi.so", "**/libreactnative.so", "**/libfbjni.so"]
         }
     }
 

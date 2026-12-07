@@ -1,29 +1,49 @@
 package com.nozbe.watermelondb;
 
 import androidx.annotation.NonNull;
-import com.facebook.react.ReactPackage;
+import androidx.annotation.Nullable;
+import com.facebook.react.BaseReactPackage;
 import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
-import com.facebook.react.uimanager.ViewManager;
+import com.facebook.react.module.model.ReactModuleInfo;
+import com.facebook.react.module.model.ReactModuleInfoProvider;
 import com.nozbe.watermelondb.jsi.WatermelonDBJSIModule;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
-// The package found by autolinking: provides both the asynchronous and the JSI adapter modules.
-public class WatermelonDBPackage implements ReactPackage {
-    @NonNull
+// The package found by autolinking: both adapter modules, as TurboModules created on first use.
+public class WatermelonDBPackage extends BaseReactPackage {
+    @Nullable
     @Override
-    public List<NativeModule> createNativeModules(@NonNull ReactApplicationContext reactAppContext) {
-        List<NativeModule> modules = new ArrayList<>();
-        modules.add(new WMDatabaseBridge(reactAppContext));
-        modules.add(new WatermelonDBJSIModule(reactAppContext));
-        return modules;
+    public NativeModule getModule(@NonNull String name, @NonNull ReactApplicationContext reactContext) {
+        switch (name) {
+            case NativeWMDatabaseBridgeSpec.NAME:
+                return new WMDatabaseBridge(reactContext);
+            case NativeWMDatabaseJSIBridgeSpec.NAME:
+                return new WatermelonDBJSIModule(reactContext);
+            default:
+                return null;
+        }
     }
 
     @NonNull
     @Override
-    public List<ViewManager> createViewManagers(@NonNull ReactApplicationContext reactAppContext) {
-        return Collections.emptyList();
+    public ReactModuleInfoProvider getReactModuleInfoProvider() {
+        return () -> {
+            Map<String, ReactModuleInfo> modules = new HashMap<>();
+            modules.put(NativeWMDatabaseBridgeSpec.NAME, turboModuleInfo(NativeWMDatabaseBridgeSpec.NAME, WMDatabaseBridge.class));
+            modules.put(NativeWMDatabaseJSIBridgeSpec.NAME, turboModuleInfo(NativeWMDatabaseJSIBridgeSpec.NAME, WatermelonDBJSIModule.class));
+            return modules;
+        };
+    }
+
+    private static ReactModuleInfo turboModuleInfo(String name, Class<? extends NativeModule> moduleClass) {
+        return new ReactModuleInfo(
+                name,
+                moduleClass.getName(),
+                false, // canOverrideExistingModule
+                false, // needsEagerInit
+                false, // isCxxModule
+                true); // isTurboModule
     }
 }

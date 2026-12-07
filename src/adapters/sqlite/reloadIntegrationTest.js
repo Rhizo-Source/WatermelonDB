@@ -1,3 +1,4 @@
+import { TurboModuleRegistry } from 'react-native'
 import SQLiteAdapter from './index'
 import { testSchema } from '../__tests__/helpers'
 import DatabaseAdapterCompat from '../compat'
@@ -12,6 +13,13 @@ const SQLiteAdapterReloadTest = (spec) => {
   ]
 
   spec.describe('SQLiteAdapter after a JS runtime reload', () => {
+    // First test of a fresh runtime: nothing touched the JSI module yet
+    spec.it('installs the JSI bindings when the JSI TurboModule is created', async () => {
+      expect(global.nativeWatermelonCreateAdapter).toBe(undefined)
+      expect(TurboModuleRegistry.get('WMDatabaseJSIBridge')).toBeTruthy()
+      expect(typeof global.nativeWatermelonCreateAdapter).toBe('function')
+    })
+
     configurations.forEach(({ name, options, expectedDispatcherType }) => {
       spec.it(`reopens, reads and writes a file written before the reload (${name})`, async () => {
         const sqliteAdapter = new SQLiteAdapter({

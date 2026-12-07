@@ -41,6 +41,29 @@ const SQLiteAdapterTest = (spec) => {
     { name: 'SQLiteAdapter (JSI mode)', options: { jsi: true }, expectedDispatcherType: 'jsi' },
   ].filter(Boolean)
 
+  if (Platform.OS === 'android' && NativeModules.TestFixtures) {
+    spec.describe('Native modules', () => {
+      spec.it('generates record ids from the native random generator', async () => {
+        const { randomIdSource } = require('../../utils/common/randomId/randomId.native')
+        expect(randomIdSource).toBe('native_v1')
+
+        const bytes = require('../../specs/NativeWMDatabaseBridge').default.getRandomBytes(256)
+        expect(bytes.length).toBe(256)
+        expect(bytes.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)).toBe(true)
+
+        const randomId = require('../../utils/common/randomId').default
+        const ids = new Set(Array.from({ length: 1000 }, () => randomId()))
+        expect(ids.size).toBe(1000)
+        ids.forEach((id) => expect(id).toMatch(/^[0-9a-zA-Z]{16}$/))
+      })
+      ;['WMDatabaseBridge', 'WMDatabaseJSIBridge'].forEach((moduleName) => {
+        spec.it(`${moduleName} is a TurboModule`, async () => {
+          expect(NativeModules.TestFixtures.nativeModuleKind(moduleName)).toBe('turbo')
+        })
+      })
+    })
+  }
+
   configurations.forEach(({ name: configurationName, options, expectedDispatcherType }) => {
     spec.describe(configurationName, () => {
       spec.it('configures adapter correctly', () => {
