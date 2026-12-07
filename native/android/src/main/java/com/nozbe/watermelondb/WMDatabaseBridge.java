@@ -254,26 +254,7 @@ public class WMDatabaseBridge extends ReactContextBaseJavaModule {
                 Method method = clazz.getDeclaredMethod("onCatalystInstanceDestroy");
                 method.invoke(null);
             } catch (Exception e) {
-                if (BuildConfig.DEBUG) {
-                    Logger logger = Logger.getLogger("DB_Bridge");
-                    logger.info("Could not find JSI onCatalystInstanceDestroy");
-                }
-            }
-        });
-    }
-
-    @Deprecated
-    @Override
-    public void onCatalystInstanceDestroy() {
-        // NOTE: See Database::install() for explanation
-        super.onCatalystInstanceDestroy();
-        reactContext.getCatalystInstance().getReactQueueConfiguration().getJSQueueThread().runOnQueue(() -> {
-            try {
-                Class<?> clazz = Class.forName("com.nozbe.watermelondb.jsi.WatermelonJSI");
-                Method method = clazz.getDeclaredMethod("onCatalystInstanceDestroy");
-                method.invoke(null);
-            } catch (Exception e) {
-                if (BuildConfig.DEBUG) {
+                if (WMDatabaseDriver.isDebuggable(reactContext)) {
                     Logger logger = Logger.getLogger("DB_Bridge");
                     logger.info("Could not find JSI onCatalystInstanceDestroy");
                 }
