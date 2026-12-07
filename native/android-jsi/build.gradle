@@ -1,26 +1,43 @@
 apply plugin: 'com.android.library'
 
+def safeExtGet(prop, fallback) {
+    rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
 
-def DEFAULT_COMPILE_SDK_VERSION = 28
-def DEFAULT_BUILD_TOOLS_VERSION = "28.0.3"
-def DEFAULT_MIN_SDK_VERSION = 16
-def DEFAULT_TARGET_SDK_VERSION = 28
-def DEFAULT_NDK_VERSION = "20.1.5948944"
+// Resolves an npm package directory the way Node does, so native sources are found regardless of
+// the package manager layout (hoisted, isolated/symlinked, monorepo). Returns null on failure and
+// lets CMakeLists.txt fall back to its relative node_modules heuristics.
+def resolveNodePackageDir(String packageName, File fromDir) {
+    try {
+        def script = "require('path').dirname(require.resolve('${packageName}/package.json', { paths: [process.argv[1]] }))"
+        return providers.exec {
+            commandLine 'node', '--print', script, fromDir.absolutePath
+        }.standardOutput.asText.get().trim()
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+def watermelonPackageDir = projectDir.parentFile.parentFile
+def cmakeDirArguments = [
+    WMELON_RN_DIR: resolveNodePackageDir('react-native', rootProject.projectDir),
+    WMELON_SQLITE_DIR: resolveNodePackageDir('@nozbe/sqlite', watermelonPackageDir),
+    WMELON_SIMDJSON_DIR: resolveNodePackageDir('@nozbe/simdjson', watermelonPackageDir),
+].findAll { it.value }.collect { "-D${it.key}=${it.value}".toString() }
 
 android {
-    compileSdkVersion rootProject.hasProperty('compileSdkVersion') ? rootProject.compileSdkVersion : DEFAULT_COMPILE_SDK_VERSION
-    buildToolsVersion rootProject.hasProperty('buildToolsVersion') ? rootProject.buildToolsVersion : DEFAULT_BUILD_TOOLS_VERSION
-    ndkVersion rootProject.hasProperty('ndkVersion') ? rootProject.ndkVersion : DEFAULT_NDK_VERSION
-
     namespace "com.nozbe.watermelondb.jsi"
+    compileSdk safeExtGet('compileSdkVersion', 35)
+    if (rootProject.ext.has('ndkVersion')) {
+        ndkVersion rootProject.ext.get('ndkVersion')
+    }
 
     defaultConfig {
-        minSdkVersion rootProject.hasProperty('minSdkVersion') ? rootProject.minSdkVersion : DEFAULT_MIN_SDK_VERSION
-        targetSdkVersion rootProject.hasProperty('targetSdkVersion') ? rootProject.targetSdkVersion : DEFAULT_TARGET_SDK_VERSION
-        versionCode 1
-        versionName "1.0"
+        minSdk safeExtGet('minSdkVersion', 24)
+        consumerProguardFiles 'proguard-rules.pro'
         externalNativeBuild {
             cmake {
+                arguments(*cmakeDirArguments)
                 // Not sure if this is necessary. I added this in attempt to fix catching
                 // C++ errors across .so bounds, but it still doesn't work, so can probably get rid
                 // of this
@@ -37,20 +54,20 @@ android {
             }
         }
     }
-    externalNativeBuild {
-        cmake {
-            // version '3.10.2'
-            path "src/main/cpp/CMakeLists.txt"
-        }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
-    packagingOptions {
-        // TODO: This only seems necessary if c++_shared is enabled in cmake
-        // pickFirst '**/libc++_shared.so'
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+        }
     }
 }
 
 dependencies {
-    implementation fileTree(dir: 'libs', include: ['*.jar'])
-    implementation 'com.facebook.react:react-native:+'
+    // Version is forced by the React Native Gradle Plugin of the host app
+    implementation 'com.facebook.react:react-android'
 }

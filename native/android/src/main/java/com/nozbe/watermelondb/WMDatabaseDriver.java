@@ -1,6 +1,7 @@
 package com.nozbe.watermelondb;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
@@ -60,7 +61,7 @@ public class WMDatabaseDriver {
                 WMDatabase.buildDatabase(dbName, context,
                         SQLiteDatabase.CREATE_IF_NECESSARY |
                                 SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING);
-        if (BuildConfig.DEBUG) {
+        if (isDebuggable(context)) {
             this.log = Logger.getLogger("DB_Driver");
         } else {
             this.log = null;
@@ -255,9 +256,16 @@ public class WMDatabaseDriver {
         } else if (databaseVersion < schemaVersion) {
             return new SchemaCompatibility.NeedsMigration(databaseVersion);
         } else {
-            log.info("com.nozbe.watermelondb.Database has newer version (" + databaseVersion + ") than what the " +
-                    "app supports (" + schemaVersion + "). Will reset database.");
+            if (log != null) {
+                log.info("com.nozbe.watermelondb.Database has newer version (" + databaseVersion + ") than what the " +
+                        "app supports (" + schemaVersion + "). Will reset database.");
+            }
             return new SchemaCompatibility.NeedsSetup();
         }
+    }
+
+    // AGP 9 no longer generates BuildConfig for library modules, so derive debug mode from the host app
+    static boolean isDebuggable(Context context) {
+        return (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 }
