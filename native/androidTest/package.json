@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.26.10",
+    "@nozbe/watermelondb": "link:../..",
     "big-list-of-naughty-strings": "https://github.com/radex/big-list-of-naughty-strings#8346238a82f1e3a6f62389def1e668d80e4023fb",
     "cavy": "git+https://github.com/Nozbe/cavy.git",
     "hoist-non-react-statics": "^3.3.2",
