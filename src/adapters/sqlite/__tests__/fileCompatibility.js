@@ -15,7 +15,7 @@ import {
 
 // SQLite compiled into the JSI adapter (native/android-jsi/sqlite), updated by
 // scripts/update-sqlite.mjs. The test checks it so it cannot silently run another version.
-export const VENDORED_SQLITE_VERSION = '3.46.0'
+export const VENDORED_SQLITE_VERSION = '3.54.1'
 
 // Fixtures in native/androidTest/android/app/src/main/assets/fixtures, written by the JSI adapter
 export const FIXTURES = [

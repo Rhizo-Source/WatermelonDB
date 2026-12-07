@@ -12,7 +12,7 @@ set(WMELON_JSI_BUMP 4)
 # (surely there's a better way to do this)
 # This has to work with standard RN project, Nozbe's unusual folder structure and internal Watermelon tester
 
-get_filename_component(_nativeTesterPath "../../../../../node_modules/@nozbe/sqlite/" REALPATH)
+get_filename_component(_nativeTesterPath "../../../../../node_modules/@nozbe/simdjson/" REALPATH)
 get_filename_component(_nozbePath "../../../../../../../../../native/node_modules/react-native/ReactCommon/jsi/jsi/" REALPATH)
 
 if(EXISTS "${_nativeTesterPath}")
@@ -37,18 +37,17 @@ endif()
 if(NOT DEFINED WMELON_RN_DIR)
         set(WMELON_RN_DIR ${NODE_MODULES_PATH_RN}/react-native)
 endif()
-if(NOT DEFINED WMELON_SQLITE_DIR)
-        set(WMELON_SQLITE_DIR ${NODE_MODULES_PATH_WM}/@nozbe/sqlite)
-endif()
 if(NOT DEFINED WMELON_SIMDJSON_DIR)
         set(WMELON_SIMDJSON_DIR ${NODE_MODULES_PATH_WM}/@nozbe/simdjson)
 endif()
 
-set(SQLITE_VERSION sqlite-amalgamation-3460000)
+# SQLite is vendored (official amalgamation): see ../../../sqlite/SQLITE_SOURCE.txt and
+# scripts/update-sqlite.mjs
+set(WMELON_SQLITE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../sqlite)
 
 include_directories(
         ../../../../shared
-        ${WMELON_SQLITE_DIR}/${SQLITE_VERSION}/
+        ${WMELON_SQLITE_DIR}/
         ${WMELON_SIMDJSON_DIR}/src/
         ${WMELON_RN_DIR}/React
         ${WMELON_RN_DIR}/React/Base
@@ -85,7 +84,7 @@ file(GLOB SHARED_SRC_FILES ../../../../shared/*.cpp)
 
 add_library(watermelondb-jsi SHARED
         # vendor files
-        ${WMELON_SQLITE_DIR}/${SQLITE_VERSION}/sqlite3.c
+        ${WMELON_SQLITE_DIR}/sqlite3.c
         ${WMELON_SIMDJSON_DIR}/src/simdjson.cpp
         # our sources
         ${ANDROID_JSI_SRC_FILES}

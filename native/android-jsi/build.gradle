@@ -21,7 +21,6 @@ def resolveNodePackageDir(String packageName, File fromDir) {
 def watermelonPackageDir = projectDir.parentFile.parentFile
 def cmakeDirArguments = [
     WMELON_RN_DIR: resolveNodePackageDir('react-native', rootProject.projectDir),
-    WMELON_SQLITE_DIR: resolveNodePackageDir('@nozbe/sqlite', watermelonPackageDir),
     WMELON_SIMDJSON_DIR: resolveNodePackageDir('@nozbe/simdjson', watermelonPackageDir),
 ].findAll { it.value }.collect { "-D${it.key}=${it.value}".toString() }
 
