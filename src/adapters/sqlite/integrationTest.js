@@ -1,9 +1,27 @@
-import { Platform } from 'react-native'
+import { Platform, NativeModules } from 'react-native'
 import SQLiteAdapter from './index'
-import { testSchema } from '../__tests__/helpers'
+import { testSchema, taskQuery } from '../__tests__/helpers'
 import commonTests from '../__tests__/commonTests'
 import { invariant } from '../../utils/common'
 import DatabaseAdapterCompat from '../compat'
+import * as Q from '../../QueryDescription'
+import { appSchema, tableSchema } from '../../Schema'
+import { schemaMigrations, addColumns } from '../../Schema/migrations'
+import { FIXTURES, VENDORED_SQLITE_VERSION, expectFixture } from './__tests__/fileCompatibility'
+
+const newTaskColumn = { name: 'added_by_update', type: 'string', isOptional: true }
+const updatedSchema = appSchema({
+  version: 2,
+  tables: Object.values(testSchema.tables).map((table) =>
+    tableSchema({
+      name: table.name,
+      columns: table.name === 'tasks' ? [...table.columnArray, newTaskColumn] : table.columnArray,
+    }),
+  ),
+})
+const updateMigrations = schemaMigrations({
+  migrations: [{ toVersion: 2, steps: [addColumns({ table: 'tasks', columns: [newTaskColumn] })] }],
+})
 
 const SQLiteAdapterTest = (spec) => {
   const configurations = [
@@ -45,6 +63,35 @@ const SQLiteAdapterTest = (spec) => {
           )
         })
       })
+
+      // Devices in the field hold files written by the SQLite of an older build: they must open,
+      // read exactly the same, and migrate (see native/androidTest/README.md).
+      if (Platform.OS === 'android' && NativeModules.TestFixtures) {
+        FIXTURES.forEach(({ asset, description }) => {
+          spec.it(`opens and migrates a database file written by ${description}`, async () => {
+            const dbName = `fixture${Math.random()}`
+            await NativeModules.TestFixtures.installDatabase(asset, dbName)
+
+            const adapter = new DatabaseAdapterCompat(
+              new SQLiteAdapter({ schema: testSchema, dbName, ...options }),
+            )
+            if (expectedDispatcherType === 'jsi') {
+              const [{ version }] = await adapter.unsafeQueryRaw(
+                taskQuery(Q.unsafeSqlQuery('select sqlite_version() as version')),
+              )
+              expect(version).toBe(VENDORED_SQLITE_VERSION)
+            }
+            await expectFixture(adapter)
+
+            const updated = await adapter.testClone({
+              schema: updatedSchema,
+              migrations: updateMigrations,
+            })
+            expect(await updated.count(taskQuery(Q.where('added_by_update', null)))).toBe(500)
+            await expectFixture(updated)
+          })
+        })
+      }
 
       if (onlyTestCases.length) {
         spec.it('BROKEN SETUP', async () => {

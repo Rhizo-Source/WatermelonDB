@@ -4,7 +4,8 @@ apply plugin: "com.facebook.react"
 
 react {
     // Bundles the integration test runner from the library sources.
-    entryFile = file("../../index.js")
+    // -PwmEntryFile=../../generate-fixtures.js builds the fixtures generator instead.
+    entryFile = file(findProperty("wmEntryFile") ?: "../../index.js")
     // The instrumented test drives the debug build: bundle the JS into it so no
     // Metro server is needed, but keep a development bundle (the plugin passes
     // --dev false; the last --dev wins) so the library's dev-only validations run.
