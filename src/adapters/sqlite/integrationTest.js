@@ -7,7 +7,13 @@ import DatabaseAdapterCompat from '../compat'
 import * as Q from '../../QueryDescription'
 import { appSchema, tableSchema } from '../../Schema'
 import { schemaMigrations, addColumns } from '../../Schema/migrations'
-import { FIXTURES, VENDORED_SQLITE_VERSION, expectFixture } from './__tests__/fileCompatibility'
+import {
+  FIXTURES,
+  VENDORED_SQLITE_VERSION,
+  RELOAD_TEST_DB_NAME,
+  writeFixture,
+  expectFixture,
+} from './__tests__/fileCompatibility'
 
 const newTaskColumn = { name: 'added_by_update', type: 'string', isOptional: true }
 const updatedSchema = appSchema({
@@ -90,6 +96,19 @@ const SQLiteAdapterTest = (spec) => {
             expect(await updated.count(taskQuery(Q.where('added_by_update', null)))).toBe(500)
             await expectFixture(updated)
           })
+        })
+      }
+
+      if (expectedDispatcherType === 'jsi') {
+        // Left open on purpose, like a running app: the instrumented test then reloads the JS
+        // runtime and reloadIntegrationTest.js reopens the file.
+        spec.it('writes the database file reopened after a runtime reload', async () => {
+          const adapter = new DatabaseAdapterCompat(
+            new SQLiteAdapter({ schema: testSchema, dbName: RELOAD_TEST_DB_NAME, ...options }),
+          )
+          await adapter.unsafeResetDatabase()
+          await writeFixture(adapter)
+          await expectFixture(adapter)
         })
       }
 

@@ -23,6 +23,9 @@ export const FIXTURES = [
   { asset: 'fixtures/sqlite-3.46.0-pending-wal', description: 'SQLite 3.46.0, pending WAL' },
 ]
 
+// Written by the main integration suite (JSI mode) and reopened after a JS runtime reload
+export const RELOAD_TEST_DB_NAME = 'reload-test'
+
 const TASK_COUNT = 500
 const PROJECT_COUNT = 50
 
