@@ -4,13 +4,70 @@ def safeExtGet(prop, fallback) {
     rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
 }
 
+// One autolinked module for both adapters: the asynchronous one (this folder) and the JSI one,
+// whose sources stay in ../android-jsi (Java and the CMake build of the C++ adapter).
+def jsiSourcesDir = file('../android-jsi/src/main')
+
+// Resolves an npm package directory the way Node does, so native sources are found regardless of
+// the package manager layout (hoisted, isolated/symlinked, monorepo). Returns null on failure and
+// lets CMakeLists.txt fall back to its relative node_modules paths.
+def resolveNodePackageDir(String packageName, File fromDir) {
+    try {
+        def script = "require('path').dirname(require.resolve('${packageName}/package.json', { paths: [process.argv[1]] }))"
+        return providers.exec {
+            commandLine 'node', '--print', script, fromDir.absolutePath
+        }.standardOutput.asText.get().trim()
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+def watermelonPackageDir = projectDir.parentFile.parentFile
+def cmakeDirArguments = [
+    WMELON_SIMDJSON_DIR: resolveNodePackageDir('@nozbe/simdjson', watermelonPackageDir),
+].findAll { it.value }.collect { "-D${it.key}=${it.value}".toString() }
+
 android {
     namespace "com.nozbe.watermelondb"
     compileSdk safeExtGet('compileSdkVersion', 35)
+    if (rootProject.ext.has('ndkVersion')) {
+        ndkVersion rootProject.ext.get('ndkVersion')
+    }
 
     defaultConfig {
         minSdk safeExtGet('minSdkVersion', 24)
         consumerProguardFiles 'proguard-rules.pro'
+        externalNativeBuild {
+            cmake {
+                // Same C++ standard library as React Native (required to link its prefab JSI).
+                // An earlier attempt crashed in to_json_string (an exception crossing library
+                // boundaries, see git history); the integration tests exercise that path.
+                arguments(*cmakeDirArguments, "-DANDROID_STL=c++_shared")
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["${jsiSourcesDir}/java"]
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "${jsiSourcesDir}/cpp/CMakeLists.txt"
+        }
+    }
+
+    buildFeatures {
+        prefab true
+    }
+
+    packaging {
+        jniLibs {
+            // Provided by React Native in the host app
+            excludes += ["**/libc++_shared.so", "**/libjsi.so"]
+        }
     }
 
     compileOptions {

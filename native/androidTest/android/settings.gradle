@@ -5,7 +5,4 @@ rootProject.name = 'watermelonTest'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')
 
-// WatermelonDB itself is autolinked (package.json links this repository). The JSI module is
-// not autolinkable yet: it is included by hand, like apps do.
-include ':watermelondb-jsi'
-project(':watermelondb-jsi').projectDir = new File(rootProject.projectDir, '../../android-jsi')
+// WatermelonDB (both adapters) is autolinked: package.json links this repository.

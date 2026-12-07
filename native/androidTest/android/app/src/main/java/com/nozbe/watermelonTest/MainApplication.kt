@@ -6,7 +6,6 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import com.nozbe.watermelondb.jsi.WatermelonDBJSIPackage
 
 // Same setup as a React Native 0.88 app: new architecture, bridgeless ReactHost.
 class MainApplication : Application(), ReactApplication {
@@ -17,7 +16,6 @@ class MainApplication : Application(), ReactApplication {
             packageList =
                 PackageList(this).packages.apply {
                     add(NativeModulesPackage())
-                    add(WatermelonDBJSIPackage())
                 },
         )
     }

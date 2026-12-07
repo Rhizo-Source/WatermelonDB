@@ -6,18 +6,20 @@ import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.uimanager.ViewManager;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * @deprecated The JSI module is now provided by the autolinked WatermelonDBPackage. Kept empty so
+ * that apps which still add this package by hand keep compiling without registering it twice.
+ */
+@Deprecated
 public class WatermelonDBJSIPackage implements ReactPackage {
 
     @NonNull
     @Override
     public List<NativeModule> createNativeModules(@NonNull ReactApplicationContext reactAppContext) {
-        List<NativeModule> modules = new ArrayList<>();
-        modules.add(new WatermelonDBJSIModule(reactAppContext));
-        return modules;
+        return Collections.emptyList();
     }
 
     @NonNull
