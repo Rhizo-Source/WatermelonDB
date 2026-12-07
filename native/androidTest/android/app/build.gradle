@@ -1,0 +1,55 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+react {
+    // Bundles the integration test runner from the library sources.
+    // -PwmEntryFile=../../generate-fixtures.js builds the fixtures generator instead.
+    entryFile = file(findProperty("wmEntryFile") ?: "../../index.js")
+    // The instrumented test drives the debug build: bundle the JS into it so no
+    // Metro server is needed, but keep a development bundle (the plugin passes
+    // --dev false; the last --dev wins) so the library's dev-only validations run.
+    debuggableVariants = []
+    extraPackagerArgs = ["--dev", "true"]
+    autolinkLibrariesWithApp()
+}
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.nozbe.watermelonTest"
+    defaultConfig {
+        applicationId "com.nozbe.watermelondb"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // Signed with the machine's default debug key (~/.android/debug.keystore).
+    testBuildType "debug"
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test:core-ktx:1.6.1'
+    androidTestImplementation 'junit:junit:4.13.2'
+}
+
+// The bundle is built from the library sources, which live outside this app:
+// declare them as inputs, or Gradle reuses a stale bundle after a source change.
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    inputs.dir(file("../../../../src"))
+}

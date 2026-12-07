@@ -1,6 +1,7 @@
 // @flow
 /* eslint-disable no-bitwise */
 import { NativeModules } from 'react-native'
+import WMDatabaseBridge from '../../../specs/NativeWMDatabaseBridge'
 import nativeRandomId_v2 from './randomId_v2.native'
 import nativeRandomId_fallback from './fallback'
 
@@ -25,7 +26,7 @@ function nativeRandomId_v1(): string {
         len++
       }
     } else {
-      randomNumbers = NativeModules.WMDatabaseBridge.getRandomBytes(256)
+      randomNumbers = (WMDatabaseBridge: any).getRandomBytes(256)
       cur = 0
     }
   }
@@ -33,13 +34,21 @@ function nativeRandomId_v1(): string {
   return id
 }
 
-const nativeRandomId: () => string = (() => {
+// getRandomIds: iOS native module. getRandomBytes: the Android TurboModule.
+// Exported for the integration tests: falling back to Math.random would go unnoticed otherwise.
+export const randomIdSource: 'native_v2' | 'native_v1' | 'fallback' = (() => {
   if (NativeModules.WMDatabaseBridge?.getRandomIds) {
-    return nativeRandomId_v2
-  } else if (NativeModules.WMDatabaseBridge?.getRandomBytes) {
-    return nativeRandomId_v1
+    return 'native_v2'
+  } else if (WMDatabaseBridge?.getRandomBytes) {
+    return 'native_v1'
   }
-  return nativeRandomId_fallback
+  return 'fallback'
 })()
+
+const nativeRandomId: () => string = {
+  native_v2: nativeRandomId_v2,
+  native_v1: nativeRandomId_v1,
+  fallback: nativeRandomId_fallback,
+}[randomIdSource]
 
 export default nativeRandomId

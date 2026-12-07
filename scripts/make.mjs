@@ -131,6 +131,7 @@ const copyNonJavaScriptFiles = (buildPath) => {
   ])
   cleanFolder(`${buildPath}/native/ios/WatermelonDB.xcodeproj/xcuserdata`)
   cleanFolder(`${buildPath}/native/android/build`)
+  cleanFolder(`${buildPath}/native/android/.cxx`)
   cleanFolder(`${buildPath}/native/android/bin/build`)
   cleanFolder(`${buildPath}/native/android-jsi/.cxx`)
   cleanFolder(`${buildPath}/native/android-jsi/.externalNativeBuild`)

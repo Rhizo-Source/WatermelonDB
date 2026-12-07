@@ -20,7 +20,7 @@ module.exports = {
   // This is for WatermelonDB project internals
   project: {
     android: {
-      sourceDir: './native/androidTest',
+      sourceDir: './native/androidTest/android',
     },
     ios: {
       sourceDir: './native/iosTest',
