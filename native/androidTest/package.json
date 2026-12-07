@@ -1,0 +1,34 @@
+{
+  "name": "watermelondb-android-test",
+  "private": true,
+  "description": "Runs the WatermelonDB native integration tests on a React Native app (new architecture, bridgeless, Hermes).",
+  "scripts": {
+    "test": "cd android && ./gradlew connectedDebugAndroidTest"
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.26.10",
+    "big-list-of-naughty-strings": "https://github.com/radex/big-list-of-naughty-strings#8346238a82f1e3a6f62389def1e668d80e4023fb",
+    "cavy": "git+https://github.com/Nozbe/cavy.git",
+    "hoist-non-react-statics": "^3.3.2",
+    "lodash.clonedeep": "^4.5.0",
+    "lokijs": "npm:@nozbe/lokijs@1.5.12-wmelon8",
+    "rambdax": "2.15.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "rxjs": "^7.8.1",
+    "sql-escape-string": "^1.1.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@babel/plugin-proposal-decorators": "^7.29.0",
+    "@babel/plugin-transform-class-properties": "^7.28.0",
+    "@nozbe/watermelondb_expect": "npm:expect@24.1.0",
+    "@react-native-community/cli": "20.2.0",
+    "@react-native-community/cli-platform-android": "20.2.0",
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/metro-config": "0.88.1"
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}
