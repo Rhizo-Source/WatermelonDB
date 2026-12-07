@@ -6,13 +6,10 @@ exports.getDispatcherType = getDispatcherType;
 exports.makeDispatcher = void 0;
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
 var _reactNative = require("react-native");
+var _NativeWMDatabaseBridge = _interopRequireDefault(require("../../../specs/NativeWMDatabaseBridge"));
 var _common = require("../../../utils/common");
 var _Result = require("../../../utils/fp/Result");
 /* eslint-disable global-require */
-var {
-  WMDatabaseBridge: WMDatabaseBridge,
-  WMDatabaseJSIBridge: WMDatabaseJSIBridge
-} = _reactNative.NativeModules;
 var SqliteNativeModulesDispatcher = /*#__PURE__*/function () {
   function SqliteNativeModulesDispatcher(tag, bridge, {
     experimentalUnsafeNativeReuse: experimentalUnsafeNativeReuse
@@ -66,7 +63,8 @@ var SqliteJsiDispatcher = /*#__PURE__*/function () {
         error: new Error("".concat(methodName, " unavailable on Windows. Please contribute."))
       });
     } else if ('provideSyncJson' === methodName) {
-      (0, _Result.fromPromise)(WMDatabaseBridge.provideSyncJson.apply(WMDatabaseBridge, (0, _toConsumableArray2.default)(args)), callback);
+      var _ref;
+      (0, _Result.fromPromise)((_ref = _NativeWMDatabaseBridge.default).provideSyncJson.apply(_ref, (0, _toConsumableArray2.default)(args)), callback);
       return;
     }
     try {
@@ -100,7 +98,7 @@ var makeDispatcher = exports.makeDispatcher = function (type, tag, dbName, optio
     case 'jsi':
       return new SqliteJsiDispatcher(dbName, options);
     case 'asynchronous':
-      return new SqliteNativeModulesDispatcher(tag, WMDatabaseBridge, options);
+      return new SqliteNativeModulesDispatcher(tag, _NativeWMDatabaseBridge.default, options);
     default:
       throw new Error('Unknown DispatcherType');
   }
@@ -109,8 +107,8 @@ var initializeJSI = function () {
   if (global.nativeWatermelonCreateAdapter) {
     return true;
   }
-  var bridge = WMDatabaseBridge;
-  if (bridge.initializeJSI) {
+  var bridge = _NativeWMDatabaseBridge.default;
+  if (bridge && bridge.initializeJSI) {
     try {
       bridge.initializeJSI();
       return !!global.nativeWatermelonCreateAdapter;
@@ -118,8 +116,13 @@ var initializeJSI = function () {
       _common.logger.error('[SQLite] Failed to initialize JSI');
       _common.logger.error(e);
     }
-  } else if (WMDatabaseJSIBridge && WMDatabaseJSIBridge.install) {
-    WMDatabaseJSIBridge.install();
+  } else {
+    // Creating the TurboModule installs the bindings (TurboModuleWithJSIBindings); required
+    // lazily so apps that do not use JSI never create it. install() covers older native code.
+    var WMDatabaseJSIBridge = require('../../../specs/NativeWMDatabaseJSIBridge').default;
+    if (WMDatabaseJSIBridge && !global.nativeWatermelonCreateAdapter) {
+      WMDatabaseJSIBridge.install();
+    }
     return !!global.nativeWatermelonCreateAdapter;
   }
   return false;
