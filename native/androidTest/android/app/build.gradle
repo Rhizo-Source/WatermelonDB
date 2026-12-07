@@ -48,3 +48,9 @@ dependencies {
     androidTestImplementation 'androidx.test:core-ktx:1.6.1'
     androidTestImplementation 'junit:junit:4.13.2'
 }
+
+// The bundle is built from the library sources, which live outside this app:
+// declare them as inputs, or Gradle reuses a stale bundle after a source change.
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    inputs.dir(file("../../../../src"))
+}

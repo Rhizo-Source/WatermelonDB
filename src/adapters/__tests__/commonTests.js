@@ -10,7 +10,12 @@ import Query from '../../Query'
 import { sanitizedRaw } from '../../RawRecord'
 import * as Q from '../../QueryDescription'
 import { appSchema, tableSchema } from '../../Schema'
-import { schemaMigrations, createTable, addColumns } from '../../Schema/migrations'
+import {
+  schemaMigrations,
+  createTable,
+  addColumns,
+  unsafeExecuteSql,
+} from '../../Schema/migrations'
 
 import { matchTests, naughtyMatchTests, joinTests } from '../../__tests__/databaseTests'
 import DatabaseAdapterCompat from '../compat'
@@ -1159,6 +1164,99 @@ export default () => {
     } else {
       await expect(adapterPromise).rejects.toBeInstanceOf(Error)
     }
+  })
+  it('can apply a sync-sized batch', async (adapter) => {
+    // A first sync on a cooperative's device applies thousands of records at once.
+    const recordCount = 5000
+    const ids = Array.from({ length: recordCount }, (_, i) => `t${i}`)
+
+    await adapter.batch(
+      ids.map((id, i) => ['create', 'tasks', mockTaskRaw({ id, num1: i, text1: `text ${i}` })]),
+    )
+    expect(await adapter.count(taskQuery())).toBe(recordCount)
+    expect(await adapter.count(taskQuery(Q.where('num1', Q.gte(recordCount - 100))))).toBe(100)
+    expect(await adapter.count(taskQuery(Q.where('id', Q.oneOf(ids.slice(0, 900)))))).toBe(900)
+
+    await adapter.batch(
+      ids.map((id, i) => ['update', 'tasks', mockTaskRaw({ id, num1: i, text1: 'updated' })]),
+    )
+    expect(await adapter.count(taskQuery(Q.where('text1', 'updated')))).toBe(recordCount)
+
+    await adapter.batch(ids.map((id) => ['destroyPermanently', 'tasks', id]))
+    expect(await adapter.count(taskQuery())).toBe(0)
+  })
+  it('keeps a database file across an app update that migrates it', async (_adapter, AdapterClass, extraAdapterOptions, platform) => {
+    if (AdapterClass.name !== 'SQLiteAdapter') {
+      return
+    }
+
+    const fileName =
+      platform === 'node'
+        ? `.tmp/testDatabase-${Math.random()}.db`
+        : `testDatabase-${Math.random()}.db`
+
+    // Installed version: data and sync state written to the file
+    const tasksV1 = [{ name: 'num1', type: 'number' }]
+    const installedVersion = new DatabaseAdapterCompat(
+      new AdapterClass({
+        ...extraAdapterOptions,
+        dbName: fileName,
+        schema: appSchema({
+          version: 1,
+          tables: [tableSchema({ name: 'tasks', columns: tasksV1 })],
+        }),
+        migrations: schemaMigrations({ migrations: [] }),
+      }),
+    )
+    await installedVersion.batch(
+      Array.from({ length: 1000 }, (_, i) => ['create', 'tasks', { id: `t${i}`, num1: i }]),
+    )
+    await installedVersion.setLocal('__watermelon_last_pulled_at', '1733500000000')
+
+    // Updated version: new column, new table, and a raw SQL index like apps ship
+    const tasksV2 = [...tasksV1, { name: 'text1', type: 'string', isIndexed: true }]
+    const projects = { name: 'projects', columns: [{ name: 'text1', type: 'string' }] }
+    const updatedVersion = new DatabaseAdapterCompat(
+      new AdapterClass({
+        ...extraAdapterOptions,
+        dbName: fileName,
+        schema: appSchema({
+          version: 2,
+          tables: [tableSchema({ name: 'tasks', columns: tasksV2 }), tableSchema(projects)],
+        }),
+        migrations: schemaMigrations({
+          migrations: [
+            {
+              toVersion: 2,
+              steps: [
+                addColumns({
+                  table: 'tasks',
+                  columns: [{ name: 'text1', type: 'string', isIndexed: true }],
+                }),
+                createTable(projects),
+                unsafeExecuteSql(
+                  'create index if not exists "tasks_num1_custom" on "tasks" ("num1");',
+                ),
+              ],
+            },
+          ],
+        }),
+      }),
+    )
+
+    expect(await updatedVersion.count(taskQuery())).toBe(1000)
+    expect(await updatedVersion.count(taskQuery(Q.where('text1', '')))).toBe(1000)
+    expect(await updatedVersion.getLocal('__watermelon_last_pulled_at')).toBe('1733500000000')
+    expect(
+      await updatedVersion.unsafeQueryRaw(
+        taskQuery(
+          Q.unsafeSqlQuery(
+            "select name from sqlite_master where type = 'index' and name = 'tasks_num1_custom'",
+          ),
+        ),
+      ),
+    ).toEqual([{ name: 'tasks_num1_custom' }])
+    await updatedVersion.batch([['create', 'projects', { id: 'p1', text1: 'new table' }]])
   })
   it('can actually save and read from file system', async (_adapter, AdapterClass, extraAdapterOptions, platform) => {
     if (AdapterClass.name === 'LokiJSAdapter') {
