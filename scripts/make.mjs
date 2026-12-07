@@ -94,7 +94,8 @@ const buildModule = (format) => (file) => {
 }
 
 const prepareJson = pipe(
-  omit(['scripts']),
+  // The source package.json points `types` at src/, which the built package does not ship.
+  omit(['scripts', 'types']),
   merge({
     main: './index.js',
     sideEffects: false,
