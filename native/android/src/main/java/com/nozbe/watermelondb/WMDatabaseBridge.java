@@ -2,13 +2,10 @@ package com.nozbe.watermelondb;
 
 import android.content.Context;
 import android.os.Trace;
-import androidx.annotation.NonNull;
 
 import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
-import com.facebook.react.bridge.ReactContextBaseJavaModule;
-import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
@@ -23,7 +20,10 @@ import java.util.Map;
 import java.util.logging.Logger;
 import java.security.SecureRandom;
 
-public class WMDatabaseBridge extends ReactContextBaseJavaModule {
+// TurboModule: the interface (NativeWMDatabaseBridgeSpec) is generated from
+// src/specs/NativeWMDatabaseBridge.js. Codegen passes JS numbers as doubles; tags, versions and
+// sync ids are small integers.
+public class WMDatabaseBridge extends NativeWMDatabaseBridgeSpec {
     ReactApplicationContext reactContext;
 
     public WMDatabaseBridge(ReactApplicationContext reactContext) {
@@ -32,18 +32,13 @@ public class WMDatabaseBridge extends ReactContextBaseJavaModule {
     }
 
 
-    public static final String NAME = "WMDatabaseBridge";
-
-    @NonNull
-    @Override
-    public String getName() {
-        return NAME;
-    }
 
     private final Map<Integer, Connection> connections = new HashMap<>();
 
-    @ReactMethod
-    public void initialize(final Integer tag, final String databaseName, final int schemaVersion, final boolean unsafeNativeReuse, final Promise promise) {
+    @Override
+    public void initialize(final double tagValue, final String databaseName, final double schemaVersionValue, final boolean unsafeNativeReuse, final Promise promise) {
+        final int tag = (int) tagValue;
+        final int schemaVersion = (int) schemaVersionValue;
         if (connections.containsKey(tag)) {
             throw new IllegalStateException("A driver with tag " + tag + " already set up");
         }
@@ -66,71 +61,71 @@ public class WMDatabaseBridge extends ReactContextBaseJavaModule {
         }
     }
 
-    @ReactMethod
-    public void setUpWithSchema(final Integer tag, final String databaseName, final String schema, final int schemaVersion, final boolean unsafeNativeReuse, final Promise promise) {
-        connectDriver(tag, new WMDatabaseDriver(reactContext, databaseName, new Schema(schemaVersion, schema), unsafeNativeReuse), promise);
+    @Override
+    public void setUpWithSchema(final double tag, final String databaseName, final String schema, final double schemaVersion, final boolean unsafeNativeReuse, final Promise promise) {
+        connectDriver((int) tag, new WMDatabaseDriver(reactContext, databaseName, new Schema((int) schemaVersion, schema), unsafeNativeReuse), promise);
     }
 
-    @ReactMethod
-    public void setUpWithMigrations(final Integer tag, final String databaseName, final String migrations, final int fromVersion, final int toVersion, final boolean unsafeNativeReuse, final Promise promise) {
+    @Override
+    public void setUpWithMigrations(final double tag, final String databaseName, final String migrations, final double fromVersion, final double toVersion, final boolean unsafeNativeReuse, final Promise promise) {
         try {
-            connectDriver(tag, new WMDatabaseDriver(reactContext, databaseName, new MigrationSet(fromVersion, toVersion, migrations), unsafeNativeReuse), promise);
+            connectDriver((int) tag, new WMDatabaseDriver(reactContext, databaseName, new MigrationSet((int) fromVersion, (int) toVersion, migrations), unsafeNativeReuse), promise);
         } catch (Exception e) {
-            disconnectDriver(tag);
+            disconnectDriver((int) tag);
             promise.reject(e);
         }
     }
 
-    @ReactMethod
-    private void find(int tag, String table, String id, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.find(table, id), "find " + id);
+    @Override
+    public void find(double tag, String table, String id, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.find(table, id), "find " + id);
     }
 
-    @ReactMethod
-    public void query(int tag, String table, String query, ReadableArray args, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.cachedQuery(table, query, args.toArrayList().toArray()), "query");
+    @Override
+    public void query(double tag, String table, String query, ReadableArray args, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.cachedQuery(table, query, args.toArrayList().toArray()), "query");
     }
 
-    @ReactMethod
-    public void queryIds(int tag, String query, ReadableArray args, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.queryIds(query, args.toArrayList().toArray()), "queryIds");
+    @Override
+    public void queryIds(double tag, String query, ReadableArray args, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.queryIds(query, args.toArrayList().toArray()), "queryIds");
     }
 
-    @ReactMethod
-    public void unsafeQueryRaw(int tag, String query, ReadableArray args, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.unsafeQueryRaw(query, args.toArrayList().toArray()), "unsafeQueryRaw");
+    @Override
+    public void unsafeQueryRaw(double tag, String query, ReadableArray args, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.unsafeQueryRaw(query, args.toArrayList().toArray()), "unsafeQueryRaw");
     }
 
-    @ReactMethod
-    public void count(int tag, String query, ReadableArray args, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.count(query, args.toArrayList().toArray()), "count");
+    @Override
+    public void count(double tag, String query, ReadableArray args, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.count(query, args.toArrayList().toArray()), "count");
     }
 
-    @ReactMethod
-    public void batch(int tag, ReadableArray operations, Promise promise) {
-        withDriver(tag, promise, (driver) -> {
+    @Override
+    public void batch(double tag, ReadableArray operations, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> {
             driver.batch(operations);
             return true;
         }, "batch");
     }
 
-    @ReactMethod
-    public void unsafeResetDatabase(int tag, String schema, int schemaVersion, Promise promise) {
-        withDriver(tag, promise, (driver) -> {
-            driver.unsafeResetDatabase(new Schema(schemaVersion, schema));
+    @Override
+    public void unsafeResetDatabase(double tag, String schema, double schemaVersion, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> {
+            driver.unsafeResetDatabase(new Schema((int) schemaVersion, schema));
             return null;
         }, "unsafeResetDatabase");
     }
 
-    @ReactMethod
-    public void getLocal(int tag, String key, Promise promise) {
-        withDriver(tag, promise, (driver) -> driver.getLocal(key), "getLocal");
+    @Override
+    public void getLocal(double tag, String key, Promise promise) {
+        withDriver((int) tag, promise, (driver) -> driver.getLocal(key), "getLocal");
     }
 
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    public WritableArray unsafeGetLocalSynchronously(int tag, String key) {
+    @Override
+    public WritableArray unsafeGetLocalSynchronously(double tag, String key) {
         try {
-            Connection connection = connections.get(tag);
+            Connection connection = connections.get((int) tag);
             if (connection == null) {
                 throw new Exception("No driver with tag " + tag + " available");
             }
@@ -213,22 +208,22 @@ public class WMDatabaseBridge extends ReactContextBaseJavaModule {
         }
     }
 
-    @ReactMethod
-    public void provideSyncJson(int id, String json, Promise promise) {
+    @Override
+    public void provideSyncJson(double id, String json, Promise promise) {
         // Note: WatermelonJSI is optional on Android, but we don't want users to have to set up
         // yet another NativeModule, so we're using Reflection to access it from here
         try {
             Class<?> clazz = Class.forName("com.nozbe.watermelondb.jsi.WatermelonJSI");
             Method method = clazz.getDeclaredMethod("provideSyncJson", int.class, byte[].class);
-            method.invoke(null, id, json.getBytes());
+            method.invoke(null, (int) id, json.getBytes());
             promise.resolve(true);
         } catch (Exception e) {
             promise.reject(e);
         }
     }
 
-    @ReactMethod(isBlockingSynchronousMethod = true)
-    public WritableArray getRandomBytes(int count) {
+    @Override
+    public WritableArray getRandomBytes(double count) {
         if (count != 256) {
             throw new IllegalStateException("Expected getRandomBytes to be called with 256");
         }

@@ -1,7 +1,7 @@
 {
   "name": "@nozbe/watermelondb",
   "description": "Build powerful React Native and React web apps that scale from hundreds to tens of thousands of records and remain fast",
-  "version": "0.28.1-abeya.1",
+  "version": "0.28.1-abeya.2",
   "engines": {
     "node": ">=18"
   },
@@ -18,7 +18,7 @@
     "test": "jest --config=./jest.config.js --forceExit",
     "ci": "yarn ci:check",
     "ci:check": "concurrently -c auto -n jest,eslint,flow,ts,tslint 'npm run test' 'npm run eslint' 'npm run flow' 'npm run test:typescript' 'npm run tslint' --kill-others-on-fail",
-    "test:android": "cd native/androidTest && ./gradlew connectedAndroidTest",
+    "test:android": "cd native/androidTest && yarn install --frozen-lockfile && yarn test",
     "test:ios": "scripts/test-ios",
     "test:windows": "react-native run-windows",
     "test:windows:ci": "cd native/windowsE2E && npm run e2etest",
@@ -63,7 +63,6 @@
   "dependencies": {
     "@babel/runtime": "^7.26.10",
     "@nozbe/simdjson": "3.9.4",
-    "@nozbe/sqlite": "3.46.0",
     "hoist-non-react-statics": "^3.3.2",
     "lokijs": "npm:@nozbe/lokijs@1.5.12-wmelon8",
     "rxjs": "^7.8.1",
@@ -171,5 +170,13 @@
     "tslint": "^5.11.0",
     "tslint-config-prettier": "^1.15.0",
     "typescript": "^4.5.0"
+  },
+  "codegenConfig": {
+    "name": "WatermelonDBSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "com.nozbe.watermelondb"
+    }
   }
 }

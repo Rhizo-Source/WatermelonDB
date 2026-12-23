@@ -1,7 +1,8 @@
 // @flow
 /* eslint-disable global-require */
 
-import { NativeModules, Platform } from 'react-native'
+import { Platform } from 'react-native'
+import WMDatabaseBridge from '../../../specs/NativeWMDatabaseBridge'
 import { type ConnectionTag, logger, invariant } from '../../../utils/common'
 import { fromPromise, type ResultCallback } from '../../../utils/fp/Result'
 import type {
@@ -11,8 +12,6 @@ import type {
   SqliteDispatcherMethod,
   SqliteDispatcherOptions,
 } from '../type'
-
-const { WMDatabaseBridge, WMDatabaseJSIBridge } = NativeModules
 
 class SqliteNativeModulesDispatcher implements SqliteDispatcher {
   _tag: ConnectionTag
@@ -83,7 +82,7 @@ class SqliteJsiDispatcher implements SqliteDispatcher {
     ) {
       callback({ error: new Error(`${methodName} unavailable on Windows. Please contribute.`) })
     } else if (methodName === 'provideSyncJson') {
-      fromPromise(WMDatabaseBridge.provideSyncJson(...args), callback)
+      fromPromise((WMDatabaseBridge: any).provideSyncJson(...args), callback)
       return
     }
 
@@ -134,8 +133,8 @@ const initializeJSI = () => {
     return true
   }
 
-  const bridge = WMDatabaseBridge
-  if (bridge.initializeJSI) {
+  const bridge: any = WMDatabaseBridge
+  if (bridge && bridge.initializeJSI) {
     try {
       bridge.initializeJSI()
       return !!global.nativeWatermelonCreateAdapter
@@ -143,8 +142,13 @@ const initializeJSI = () => {
       logger.error('[SQLite] Failed to initialize JSI')
       logger.error(e)
     }
-  } else if (WMDatabaseJSIBridge && WMDatabaseJSIBridge.install) {
-    WMDatabaseJSIBridge.install()
+  } else {
+    // Creating the TurboModule installs the bindings (TurboModuleWithJSIBindings); required
+    // lazily so apps that do not use JSI never create it. install() covers older native code.
+    const WMDatabaseJSIBridge = require('../../../specs/NativeWMDatabaseJSIBridge').default
+    if (WMDatabaseJSIBridge && !global.nativeWatermelonCreateAdapter) {
+      WMDatabaseJSIBridge.install()
+    }
     return !!global.nativeWatermelonCreateAdapter
   }
 
